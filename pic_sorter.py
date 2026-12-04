@@ -14,7 +14,7 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gtk
 
 
-DESTINATIONS = ("a", "b", "c", "d", "series")
+DESTINATIONS = ("a", "b", "c", "d", "series", "hum", "move")
 IMAGE_EXTENSIONS = {
     ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".avif"
 }
@@ -45,7 +45,7 @@ class PicSorter(Gtk.Window):
             .subtitle { color: #a7b0bf; }
             .status { color: #a7b0bf; padding: 10px 0; }
             button.sort-button {
-                min-height: 62px; min-width: 130px; border-radius: 10px;
+                min-height: 62px; min-width: 110px; border-radius: 10px;
                 font-size: 18px; font-weight: bold; color: #f4f6fa;
                 background: #252b36; border: 1px solid #3d4655;
             }
