@@ -30,7 +30,8 @@ chosen-folder/
     ├── d/
     ├── series/
     ├── hum/
-    └── move/
+    ├── move/
+    └── trash/
 ```
 
 Only supported image files in the chosen folder are shown. The app displays both the current image and the next image in the queue. Sorting moves the current image into the selected destination. If a filename already exists there, the new file receives a suffix such as `photo (2).jpg`.

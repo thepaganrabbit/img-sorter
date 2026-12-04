@@ -14,7 +14,7 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gtk
 
 
-DESTINATIONS = ("a", "b", "c", "d", "series", "hum", "move")
+DESTINATIONS = ("a", "b", "c", "d", "series", "hum", "move", "trash")
 IMAGE_EXTENSIONS = {
     ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".avif"
 }
