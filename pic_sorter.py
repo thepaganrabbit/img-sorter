@@ -31,6 +31,7 @@ class PicSorter(Gtk.Window):
         self.images = []
         self.current_index = 0
         self.buttons = []
+        self.history = []
 
         self._load_css()
         self._build_ui()
@@ -79,12 +80,14 @@ class PicSorter(Gtk.Window):
 
         outer.pack_start(Gtk.Separator(), False, False, 18)
 
-        self.preview = Gtk.Image()
-        self.preview.get_style_context().add_class("preview")
-        self.preview.set_size_request(600, 480)
-        self.preview.set_halign(Gtk.Align.CENTER)
-        self.preview.set_valign(Gtk.Align.CENTER)
-        outer.pack_start(self.preview, True, True, 0)
+        previews = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
+        previews.set_homogeneous(True)
+        outer.pack_start(previews, True, True, 0)
+
+        current_panel, self.preview = self._make_preview_panel("Current image")
+        next_panel, self.next_preview = self._make_preview_panel("Next image")
+        previews.pack_start(current_panel, True, True, 0)
+        previews.pack_start(next_panel, True, True, 0)
 
         self.status_label = Gtk.Label(label="No folder selected", xalign=0.5)
         self.status_label.get_style_context().add_class("status")
@@ -93,6 +96,10 @@ class PicSorter(Gtk.Window):
         buttons_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         buttons_box.set_halign(Gtk.Align.CENTER)
         outer.pack_start(buttons_box, False, False, 4)
+        self.undo_button = Gtk.Button(label="↶  Undo")
+        self.undo_button.set_tooltip_text("Move the last sorted image back to the source folder")
+        self.undo_button.connect("clicked", self._undo_last)
+        buttons_box.pack_start(self.undo_button, False, False, 0)
         for destination in DESTINATIONS:
             button = Gtk.Button(label=destination.upper())
             button.get_style_context().add_class("sort-button")
@@ -105,6 +112,20 @@ class PicSorter(Gtk.Window):
         hint.get_style_context().add_class("subtitle")
         hint.set_margin_top(12)
         outer.pack_start(hint, False, False, 0)
+
+    @staticmethod
+    def _make_preview_panel(label_text):
+        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        label = Gtk.Label(label=label_text)
+        label.get_style_context().add_class("subtitle")
+        panel.pack_start(label, False, False, 0)
+        image = Gtk.Image()
+        image.get_style_context().add_class("preview")
+        image.set_size_request(400, 420)
+        image.set_halign(Gtk.Align.FILL)
+        image.set_valign(Gtk.Align.FILL)
+        panel.pack_start(image, True, True, 0)
+        return panel, image
 
     def _choose_source(self):
         dialog = Gtk.FileChooserDialog(
@@ -126,6 +147,7 @@ class PicSorter(Gtk.Window):
             key=lambda p: p.name.lower(),
         )
         self.current_index = 0
+        self.history = []
         self.path_label.set_text(str(folder))
         for destination in DESTINATIONS:
             (folder / "sorted" / destination).mkdir(parents=True, exist_ok=True)
@@ -136,21 +158,34 @@ class PicSorter(Gtk.Window):
     def _show_current(self):
         if not self.images:
             self.preview.clear()
+            self.next_preview.clear()
             self.status_label.set_text("No supported images remain in this folder")
             return
         image_path = self.images[self.current_index]
         try:
-            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-                str(image_path), 900, 520, True
-            )
-            self.preview.set_from_pixbuf(pixbuf)
+            self._set_preview(self.preview, image_path)
         except Exception as error:
             self.preview.clear()
             self.status_label.set_text(f"Could not preview {image_path.name}: {error}")
             return
+        next_index = self.current_index + 1
+        if next_index < len(self.images):
+            try:
+                self._set_preview(self.next_preview, self.images[next_index])
+            except Exception:
+                self.next_preview.clear()
+        else:
+            self.next_preview.clear()
         self.status_label.set_text(
             f"{self.current_index + 1} of {len(self.images)}    {image_path.name}"
         )
+
+    @staticmethod
+    def _set_preview(widget, image_path):
+        pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+            str(image_path), 700, 500, True
+        )
+        widget.set_from_pixbuf(pixbuf)
 
     def _sort_current(self, _button, destination):
         if not self.images or not self.source_dir:
@@ -163,9 +198,31 @@ class PicSorter(Gtk.Window):
         except OSError as error:
             self.status_label.set_text(f"Could not move {source.name}: {error}")
             return
+        self.history.append((source, target))
         self.images.pop(self.current_index)
         if self.current_index >= len(self.images):
             self.current_index = max(0, len(self.images) - 1)
+        self._show_current()
+
+    def _undo_last(self, _button):
+        if not self.history:
+            return
+        source, target = self.history[-1]
+        if not target.exists():
+            self.status_label.set_text(f"Cannot undo: {target.name} is no longer available")
+            return
+        if source.exists():
+            self.status_label.set_text(f"Cannot undo: {source.name} already exists in the source folder")
+            return
+        try:
+            shutil.move(str(target), str(source))
+        except OSError as error:
+            self.status_label.set_text(f"Could not undo {source.name}: {error}")
+            return
+        self.history.pop()
+        self.images.append(source)
+        self.images.sort(key=lambda path: path.name.lower())
+        self.current_index = self.images.index(source)
         self._show_current()
 
     @staticmethod
