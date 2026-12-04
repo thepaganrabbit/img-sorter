@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pic Sorter
+Comment=Sort images into folders with keyboard or mouse
+Exec=python3 /home/darkbunny/Documents/github/thepaganrabbit/pic-sorter/pic_sorter.py
+Terminal=false
+Categories=Graphics;Utility;
